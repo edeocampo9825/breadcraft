@@ -1,5 +1,5 @@
 // Clean Start State (No pre-checked steps or placeholder demo items)
-const STORAGE_KEY = 'breadcraft_v10_data';
+const STORAGE_KEY = 'breadcraft_v11_data';
 
 function parseExpiryDate(ddmmyyyy) {
   if (!ddmmyyyy) return null;
