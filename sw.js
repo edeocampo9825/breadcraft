@@ -1,4 +1,4 @@
-const CACHE_NAME = 'breadcraft-cache-v12';
+const CACHE_NAME = 'breadcraft-cache-v13';
 const ASSETS = [
   './',
   './index.html',

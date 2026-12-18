@@ -1,14 +1,14 @@
 // Clean Start State (No pre-checked steps or placeholder demo items)
 const STORAGE_KEY = 'breadcraft_v11_data';
 
-function parseExpiryDate(ddmmyyyy) {
-  if (!ddmmyyyy) return null;
-  const parts = String(ddmmyyyy).trim().split('/');
-  if (parts.length !== 3) return null;
-  const day = parseInt(parts[0], 10);
-  const month = parseInt(parts[1], 10) - 1;
-  const year = parseInt(parts[2], 10);
-  if (isNaN(day) || isNaN(month) || isNaN(year) || year < 1900) return null;
+function parseExpiryDate(mmddyyyy) {
+  if (!mmddyyyy) return null;
+  const match = String(mmddyyyy).trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) return null;
+  const month = parseInt(match[1], 10) - 1;
+  const day = parseInt(match[2], 10);
+  const year = parseInt(match[3], 10);
+  if (month < 0 || month > 11 || year < 1900) return null;
   const d = new Date(year, month, day);
   if (d.getDate() !== day || d.getMonth() !== month || d.getFullYear() !== year) return null;
   return d;
@@ -541,9 +541,28 @@ document.getElementById('btnDeductStock').addEventListener('click', () => {
 // Modals
 document.getElementById('btnOpenAddPantry').addEventListener('click', () => document.getElementById('pantryModal').classList.remove('hidden'));
 document.getElementById('btnClosePantryModal').addEventListener('click', () => document.getElementById('pantryModal').classList.add('hidden'));
+const expInputEl = document.getElementById('newPExp');
+if (expInputEl) {
+  expInputEl.addEventListener('input', (e) => {
+    let digits = e.target.value.replace(/\D/g, '').slice(0, 8);
+    if (digits.length >= 3 && digits.length <= 4) {
+      e.target.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    } else if (digits.length > 4) {
+      e.target.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+    } else {
+      e.target.value = digits;
+    }
+  });
+}
+
 document.getElementById('btnSavePantryItem').addEventListener('click', () => {
   const name = document.getElementById('newPName').value.trim();
   if (!name) return;
+  const rawExp = document.getElementById('newPExp').value.trim();
+  if (rawExp && !parseExpiryDate(rawExp)) {
+    showToast('Use valid MM/DD/YYYY date.');
+    return;
+  }
   state.pantry.push({
     id: 'p' + Date.now(),
     name,
