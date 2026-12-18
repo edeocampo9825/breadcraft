@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#F7F1E8" />
+  <title>Breadcraft — Recipe, Costing & Kitchen Manager</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header glass-pill">
+      <div class="brand">
+        <span class="wheat-icon" aria-hidden="true">🌾</span>
+        <div>
+          <h1 class="brand-name">Breadcraft</h1>
+          <p class="brand-sub">Offline-Ready Kitchen Suite</p>
+        </div>
+      </div>
+      <button class="icon-btn glass-pill-sm" id="currencyToggle" title="Toggle Currency">
+        <span id="currencyLabel">₱ PHP</span>
+      </button>
+    </header>
+
+    <!-- Main Views -->
+    <main class="view-container">
+      <!-- 1. RECIPES TAB -->
+      <section id="tab-recipes" class="tab-view active">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Formula Engine</p>
+            <input type="text" id="activeRecipeTitle" class="title-input" value="" placeholder="Recipe Name" />
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="pill-btn accent" id="btnSaveCurrentRecipe" style="padding:7px 12px;font-size:0.78rem;">Save</button>
+            <button type="button" class="pill-btn primary-sm" id="btnNewRecipe" style="padding:7px 11px;font-size:0.78rem;">+ New</button>
+          </div>
+        </div>
+
+        <!-- Saved Recipes Library -->
+        <div class="glass-card" id="savedRecipesCard">
+          <div class="card-head" style="margin-bottom:8px;">
+            <h3>Saved Recipes <span class="muted" id="savedRecipesCount">(0)</span></h3>
+          </div>
+          <div class="saved-recipes-list" id="savedRecipesList">
+            <p class="empty-state" style="padding:6px 0;">No saved recipes yet. Build a formula and tap <strong>Save</strong> to store it here.</p>
+          </div>
+        </div>
+
+        <!-- Simple Yield Controls (Pure Manual Grams) -->
+        <div class="glass-card controls-card">
+          <div class="control-row">
+            <label>Target Output (pcs)
+              <input type="number" id="inputPieceCountOverride" value="" placeholder="Auto" min="0" step="1" />
+            </label>
+            <label>Weight per Piece (g)
+              <input type="number" id="inputPieceWeight" value="100" min="1" step="10" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Live Summary Pills -->
+        <div class="stats-grid" style="grid-template-columns: repeat(2, 1fr);">
+          <div class="stat-pill glass-card">
+            <span class="stat-label">Possible Output</span>
+            <strong class="stat-val" id="statYield">0 pcs</strong>
+          </div>
+          <div class="stat-pill glass-card">
+            <span class="stat-label">Total Weight</span>
+            <strong class="stat-val" id="statRawWeight">0 g</strong>
+          </div>
+        </div>
+
+        <!-- Ingredient Formula Table -->
+        <div class="glass-card">
+          <div class="card-head">
+            <h3>Ingredients <span class="muted" id="totalPercentLabel">(0 items)</span></h3>
+            <button class="pill-btn primary-sm" id="btnOpenAddIng">+ Add</button>
+          </div>
+          <div class="ingredient-list" id="formulaList">
+            <p class="empty-state">No ingredients added yet. Tap <strong>+ Add</strong> to build your formula.</p>
+          </div>
+          <div class="card-foot">
+            <span>Raw Ingredients Cost</span>
+            <strong id="formulaRawCost">₱0.00</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PANTRY & STORAGE TAB -->
+      <section id="tab-pantry" class="tab-view">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Inventory & Shelf-Life</p>
+            <h2>Pantry & Storage</h2>
+          </div>
+          <button class="pill-btn accent" id="btnOpenAddPantry">+ Add Item</button>
+        </div>
+
+        <!-- Search Pill -->
+        <div class="search-wrap glass-pill">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="pantrySearch" placeholder="Search ingredients or packaging..." />
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="filter-pills" id="pantryFilters">
+          <button class="filter-pill active" data-filter="All">All</button>
+          <button class="filter-pill" data-filter="Dry Pantry">Dry Pantry</button>
+          <button class="filter-pill" data-filter="Chiller">Chiller</button>
+          <button class="filter-pill" data-filter="Freezer">Freezer</button>
+          <button class="filter-pill" data-filter="Packaging">Packaging</button>
+        </div>
+
+        <div class="pantry-list" id="pantryList">
+          <p class="empty-state glass-card">Your pantry is empty. Tap <strong>+ Add Item</strong> to track stock and expiration.</p>
+        </div>
+      </section>
+
+      <!-- 3. COSTING TAB -->
+      <section id="tab-costing" class="tab-view">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Business Math</p>
+            <h2>Costing & Profit</h2>
+          </div>
+          <span class="badge badge-warm" id="costingYieldBadge">0 pcs</span>
+        </div>
+
+        <div class="glass-card">
+          <h3>Batch Cost Breakdown</h3>
+          <div class="cost-row">
+            <span>Raw Ingredients</span>
+            <strong id="costRaw">₱0.00</strong>
+          </div>
+          <div class="cost-row editable-row">
+            <label for="inputOverhead">Overhead (LPG, Power, Labor)</label>
+            <input type="number" id="inputOverhead" value="0" min="0" step="10" />
+          </div>
+          <div class="pkg-dynamic-box">
+            <div class="pkg-head">
+              <span>Packaging (Dynamic by Quantity &amp; Made Items)</span>
+              <span class="badge badge-warm" id="pkgSummaryBadge">₱0.00</span>
+            </div>
+            <div class="control-row" style="margin-top:8px;">
+              <label>Cost per Pack / Unit
+                <input type="number" id="inputPkgUnitCost" value="0" min="0" step="0.5" />
+              </label>
+              <label>Pack Qty (pcs / pack)
+                <input type="number" id="inputPkgPackQty" value="1" min="1" step="1" />
+              </label>
+            </div>
+            <div class="control-row" style="margin-top:8px;">
+              <label>Made Items (pcs used)
+                <input type="number" id="inputPkgMadeItems" value="1" min="0" step="1" />
+              </label>
+              <label>Sync to Output
+                <button type="button" class="pill-btn primary-sm" id="btnSyncPkgItems" style="height:38px;">Use Possible Output</button>
+              </label>
+            </div>
+            <p class="muted" id="pkgFormulaNote" style="margin-top:8px;font-size:0.74rem;">Cost per item = Cost per Pack ÷ Pack Qty • Total Packaging = Cost per item × Made Items</p>
+          </div>
+          <div class="cost-row editable-row">
+            <label for="inputWaste">Waste / Shrinkage (%)</label>
+            <input type="number" id="inputWaste" value="0" min="0" max="30" step="0.5" />
+          </div>
+          <div class="cost-row total-row">
+            <span>Total Batch Cost</span>
+            <strong id="costTotalBatch">₱0.00</strong>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-head">
+            <h3>Markup Multiplier</h3>
+            <span class="badge badge-accent" id="markupValueBadge">200%</span>
+          </div>
+          <input type="range" id="markupSlider" min="100" max="500" step="5" value="200" class="liquid-slider" />
+          <div class="slider-labels">
+            <span>100%</span>
+            <span>300%</span>
+            <span>500%</span>
+          </div>
+        </div>
+
+        <div class="profit-grid">
+          <div class="glass-card profit-pill">
+            <span>Cost per Piece</span>
+            <strong id="outCostPerPiece">₱0.00</strong>
+          </div>
+          <div class="glass-card profit-pill highlight">
+            <span>Suggested Price</span>
+            <strong id="outSellingPrice">₱0.00</strong>
+          </div>
+          <div class="glass-card profit-pill">
+            <span>Net Profit / Batch</span>
+            <strong id="outNetProfit">₱0.00</strong>
+          </div>
+          <div class="glass-card profit-pill">
+            <span>Profit Margin</span>
+            <strong id="outMargin">0.0%</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. BAKE TRACKER TAB -->
+      <section id="tab-tracker" class="tab-view">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Guided Workflow</p>
+            <h2>Bake Tracker</h2>
+          </div>
+          <span class="badge badge-warm" id="stepsDoneBadge">0 / 0 Done</span>
+        </div>
+
+        <div class="glass-card timer-card">
+          <p class="eyebrow">Countdown Timer</p>
+          <div class="timer-display" id="timerDisplay">00:00:00</div>
+          <p class="muted" id="activePresetLabel" style="margin-bottom:8px;">Custom / Manual Time</p>
+          <div class="timer-set-row">
+            <input type="number" id="timerMinsInput" value="45" min="1" max="600" placeholder="Minutes" />
+            <button class="pill-btn" id="btnSetTimer">Set Mins</button>
+          </div>
+          <div class="timer-actions">
+            <button class="pill-btn accent" id="btnTimerToggle">Start</button>
+            <button class="pill-btn" id="btnTimerReset">Reset</button>
+          </div>
+
+          <div class="presets-block">
+            <div class="presets-head">
+              <span>Customizable Presets</span>
+              <button class="pill-btn primary-sm" id="btnOpenAddPreset">+ Add Preset</button>
+            </div>
+            <div class="preset-chips" id="timerPresetsList">
+              <p class="empty-state" style="padding:6px 0;">No presets yet. Tap <strong>+ Add Preset</strong> to save task name &amp; minutes.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-head">
+            <h3>Step-by-Step Checklist</h3>
+            <button class="pill-btn primary-sm" id="btnOpenAddStep">+ Add Step</button>
+          </div>
+          <div class="checklist" id="bakeChecklist">
+            <p class="empty-state">No steps added yet. Tap <strong>+ Add Step</strong> to create your checklist.</p>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <h3>Batch Notes</h3>
+          <textarea id="batchNotes" rows="3" placeholder="Log dough temp, room humidity, or tweaks..."></textarea>
+        </div>
+
+        <button class="pill-btn accent full-btn" id="btnDeductStock">✓ Complete Batch & Auto-Deduct Stock</button>
+      </section>
+
+      <!-- 5. MORE / SETTINGS TAB -->
+      <section id="tab-more" class="tab-view">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Data & Preferences</p>
+            <h2>More & Settings</h2>
+          </div>
+        </div>
+
+        <div class="glass-card settings-list">
+          <div class="setting-row">
+            <div>
+              <strong>Smart Shopping List</strong>
+              <p class="muted" id="shoppingListCount">0 items low or expiring soon</p>
+            </div>
+            <button class="pill-btn" id="btnCopyShopping">Copy List</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Export Backup (JSON)</strong>
+              <p class="muted">Save all recipes & pantry data locally</p>
+            </div>
+            <button class="pill-btn" id="btnExportJson">Export</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Clear All Data</strong>
+              <p class="muted">Wipe all saved recipes, steps, and pantry items</p>
+            </div>
+            <button class="pill-btn danger-sm" id="btnResetData">Clear</button>
+          </div>
+        </div>
+
+        <div class="glass-card info-box">
+          <h3>About Breadcraft</h3>
+          <p class="muted">Minimalist Liquid-Glass MVP with unit selector (g, kg, tbsp, tsp), baked yield loss estimator, shelf-life tracking, and costing.</p>
+          <p class="muted" style="margin-top:8px;">Version 10.0.0 • 100% Local Storage</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Pill Navigation -->
+    <nav class="bottom-nav glass-pill">
+      <button class="nav-item active" data-tab="recipes">
+        <span class="nav-icon">📖</span>
+        <span>Recipes</span>
+      </button>
+      <button class="nav-item" data-tab="pantry">
+        <span class="nav-icon">🥫</span>
+        <span>Pantry</span>
+      </button>
+      <button class="nav-item" data-tab="costing">
+        <span class="nav-icon">💰</span>
+        <span>Costing</span>
+      </button>
+      <button class="nav-item" data-tab="tracker">
+        <span class="nav-icon">⏱️</span>
+        <span>Tracker</span>
+      </button>
+      <button class="nav-item" data-tab="more">
+        <span class="nav-icon">⚙️</span>
+        <span>More</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Add Pantry Item Modal -->
+  <div class="modal-backdrop hidden" id="pantryModal">
+    <div class="modal glass-card">
+      <h3>Add Pantry Item</h3>
+      <label>Item Name <input type="text" id="newPName" placeholder="e.g., Bread Flour" /></label>
+      <div class="control-row">
+        <label>Storage Location
+          <select id="newPLoc">
+            <option value="Dry Pantry">Dry Pantry</option>
+            <option value="Chiller">Chiller</option>
+            <option value="Freezer">Freezer</option>
+            <option value="Packaging">Packaging</option>
+          </select>
+        </label>
+        <label>Unit
+          <select id="newPUnit">
+            <option value="g">g (grams)</option>
+            <option value="kg">kg (kilograms)</option>
+            <option value="tbsp">tbsp (tablespoon)</option>
+            <option value="tsp">tsp (teaspoon)</option>
+            <option value="pc">pc (pieces)</option>
+          </select>
+        </label>
+      </div>
+      <div class="control-row">
+        <label>Purchase Price <input type="number" id="newPPrice" placeholder="0" min="0" step="0.01" /></label>
+        <label>Pack Quantity <input type="number" id="newPWeight" placeholder="1" min="0.01" step="0.01" /></label>
+      </div>
+      <div class="control-row">
+        <label>Stock Left <input type="number" id="newPStock" placeholder="0" min="0" step="0.01" /></label>
+        <label>Expiry Date (dd/mm/yyyy) <input type="text" id="newPExp" placeholder="31/12/2026" inputmode="numeric" maxlength="10" /></label>
+      </div>
+      <div class="modal-actions">
+        <button class="pill-btn" id="btnClosePantryModal">Cancel</button>
+        <button class="pill-btn accent" id="btnSavePantryItem">Save Item</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Formula Ingredient Modal (Linked to Pantry) -->
+  <div class="modal-backdrop hidden" id="ingModal">
+    <div class="modal glass-card">
+      <h3>Add Ingredient from Pantry</h3>
+      <label>Select Ingredient (from Pantry)
+        <select id="newIPantrySelect"></select>
+      </label>
+      <p class="muted" id="pantryIngHint" style="font-size:0.75rem;">Only items saved in your Pantry (excluding Packaging) appear here.</p>
+      <div class="control-row">
+        <label>How many grams / amount?
+          <input type="number" id="newIManualAmt" placeholder="e.g., 500" min="0.01" step="0.01" />
+        </label>
+        <label>Unit
+          <select id="newIManualUnit">
+            <option value="g">g (grams)</option>
+            <option value="kg">kg (kilograms)</option>
+            <option value="tbsp">tbsp (tablespoon)</option>
+            <option value="tsp">tsp (teaspoon)</option>
+          </select>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button class="pill-btn" id="btnCloseIngModal">Cancel</button>
+        <button class="pill-btn accent" id="btnSaveIngItem">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Custom Timer Preset Modal -->
+  <div class="modal-backdrop hidden" id="presetModal">
+    <div class="modal glass-card">
+      <h3 id="presetModalTitle">Add Timer Preset</h3>
+      <label>Task Name <input type="text" id="newPresetName" placeholder="e.g., Bulk Ferment / Proof / Bake" /></label>
+      <label>Allocated Time (Minutes) <input type="number" id="newPresetMins" placeholder="e.g., 60" min="1" max="1440" /></label>
+      <div class="modal-actions">
+        <button class="pill-btn" id="btnClosePresetModal">Cancel</button>
+        <button class="pill-btn accent" id="btnSavePresetItem">Save Preset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Step Modal -->
+  <div class="modal-backdrop hidden" id="stepModal">
+    <div class="modal glass-card">
+      <h3>Add Bake Step</h3>
+      <label>Step Description <input type="text" id="newStepText" placeholder="e.g., Mix & autolyse (45 mins)" /></label>
+      <div class="modal-actions">
+        <button class="pill-btn" id="btnCloseStepModal">Cancel</button>
+        <button class="pill-btn accent" id="btnSaveStepItem">Add Step</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast">Saved!</div>
+
+  <script src="app.js"></script>
+</body>
+</html>
